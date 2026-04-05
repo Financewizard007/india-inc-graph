@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>India Inc Knowledge Graph</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #050508;
+  --surface: #0d0d14;
+  --gold: #f0b429;
+  --gold2: #e8960a;
+  --cyan: #00d4ff;
+  --green: #00ff9d;
+  --red: #ff4560;
+  --purple: #a855f7;
+  --text: #e8e8f0;
+  --muted: #5a5a7a;
+  --border: #1a1a2e;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* CANVAS */
+#canvas { position: absolute; top:0; left:0; width:100%; height:100%; }
+
+/* HEADER */
+#header {
+  position: fixed; top:0; left:0; right:0; z-index:100;
+  padding: 16px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(180deg, rgba(5,5,8,0.98) 0%, transparent 100%);
+  pointer-events: none;
+}
+.logo {
+  font-size: 1.1rem; font-weight: 800; letter-spacing: 3px;
+  color: var(--gold); text-transform: uppercase;
+}
+.logo span { color: var(--text); }
+.tagline { font-family: 'Space Mono', monospace; font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+.stats-row { display: flex; gap: 20px; pointer-events: all; }
+.stat { text-align: center; }
+.stat-val { font-size: 1.1rem; font-weight: 800; color: var(--gold); }
+.stat-lbl { font-family: 'Space Mono', monospace; font-size: 0.6rem; color: var(--muted); }
+
+/* SEARCH */
+#search-bar {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  z-index: 100; width: 320px;
+}
+#search-input {
+  width: 100%; background: rgba(13,13,20,0.95); border: 1px solid var(--border);
+  border-radius: 30px; padding: 10px 20px; color: var(--text);
+  font-family: 'Syne', sans-serif; font-size: 0.85rem; outline: none;
+  transition: border-color 0.2s; backdrop-filter: blur(20px);
+}
+#search-input:focus { border-color: var(--gold); }
+#search-input::placeholder { color: var(--muted); }
+#search-results {
+  background: rgba(13,13,20,0.98); border: 1px solid var(--border);
+  border-radius: 12px; margin-top: 6px; overflow: hidden;
+  display: none; backdrop-filter: blur(20px);
+}
+.search-item {
+  padding: 10px 20px; cursor: pointer; transition: background 0.15s;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.search-item:last-child { border-bottom: none; }
+.search-item:hover { background: rgba(240,180,41,0.08); }
+.search-item-name { font-size: 0.85rem; font-weight: 600; }
+.search-item-meta { font-family: 'Space Mono', monospace; font-size: 0.65rem; color: var(--muted); }
+
+/* SIDEBAR / INFO PANEL */
+#info-panel {
+  position: fixed; right: 0; top: 0; bottom: 0; width: 340px;
+  background: rgba(8,8,14,0.97); border-left: 1px solid var(--border);
+  backdrop-filter: blur(30px); z-index: 100;
+  transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+  overflow-y: auto; padding: 24px;
+}
+#info-panel.open { transform: translateX(0); }
+#panel-close {
+  position: absolute; top: 16px; right: 16px;
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+  font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+#panel-close:hover { border-color: var(--gold); color: var(--gold); }
+
+.panel-icon { font-size: 2.5rem; margin-bottom: 8px; }
+.panel-name { font-size: 1.3rem; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
+.panel-ticker {
+  font-family: 'Space Mono', monospace; font-size: 0.7rem;
+  color: var(--gold); letter-spacing: 2px; margin-bottom: 6px;
+}
+.panel-sector {
+  display: inline-block; font-size: 0.65rem; padding: 3px 10px;
+  border-radius: 20px; border: 1px solid var(--border); color: var(--muted);
+  margin-bottom: 14px;
+}
+.panel-desc { font-size: 0.82rem; color: #a0a0c0; line-height: 1.6; margin-bottom: 20px; }
+
+.panel-section { margin-bottom: 20px; }
+.panel-section-title {
+  font-family: 'Space Mono', monospace; font-size: 0.6rem;
+  color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 10px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.connection-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px; margin: 3px 4px 3px 0;
+  font-size: 0.75rem; cursor: pointer; transition: all 0.2s;
+}
+.connection-pill:hover { border-color: var(--gold); color: var(--gold); }
+.connection-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+.rel-tag {
+  display: inline-block; font-size: 0.62rem; padding: 2px 8px;
+  border-radius: 4px; margin: 2px; font-family: 'Space Mono', monospace;
+}
+.rel-supplier { background: rgba(0,212,255,0.1); color: var(--cyan); border: 1px solid rgba(0,212,255,0.2); }
+.rel-customer { background: rgba(0,255,157,0.1); color: var(--green); border: 1px solid rgba(0,255,157,0.2); }
+.rel-competitor { background: rgba(255,69,96,0.1); color: var(--red); border: 1px solid rgba(255,69,96,0.2); }
+.rel-investor { background: rgba(168,85,247,0.1); color: var(--purple); border: 1px solid rgba(168,85,247,0.2); }
+.rel-subsidiary { background: rgba(240,180,41,0.1); color: var(--gold); border: 1px solid rgba(240,180,41,0.2); }
+
+/* LEGEND */
+#legend {
+  position: fixed; bottom: 24px; left: 24px; z-index: 100;
+  background: rgba(8,8,14,0.92); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 18px; backdrop-filter: blur(20px);
+}
+.legend-title { font-family: 'Space Mono', monospace; font-size: 0.6rem; color: var(--muted); margin-bottom: 10px; letter-spacing: 2px; }
+.legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.72rem; color: var(--muted); }
+.legend-line { height: 2px; width: 24px; border-radius: 2px; }
+
+/* CONTROLS */
+#controls {
+  position: fixed; bottom: 24px; right: 24px; z-index: 100;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ctrl-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(13,13,20,0.95); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; font-size: 1rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; backdrop-filter: blur(20px);
+}
+.ctrl-btn:hover { border-color: var(--gold); color: var(--gold); transform: scale(1.1); }
+
+/* FILTER TABS */
+#filters {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  z-index: 100; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+  max-width: 600px;
+}
+.filter-btn {
+  background: rgba(13,13,20,0.92); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 14px; font-size: 0.7rem;
+  font-family: 'Space Mono', monospace; color: var(--muted);
+  cursor: pointer; transition: all 0.2s; backdrop-filter: blur(10px);
+}
+.filter-btn:hover, .filter-btn.active {
+  background: var(--gold); border-color: var(--gold); color: #000; font-weight: 700;
+}
+
+/* TOOLTIP */
+#tooltip {
+  position: fixed; pointer-events: none; z-index: 200;
+  background: rgba(8,8,14,0.97); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 0.78rem; max-width: 200px;
+  transform: translate(12px, -50%);
+  display: none; backdrop-filter: blur(20px);
+}
+.tt-name { font-weight: 700; margin-bottom: 2px; }
+.tt-meta { font-family: 'Space Mono', monospace; font-size: 0.62rem; color: var(--muted); }
+
+/* LOADING */
+#loading {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 999; transition: opacity 0.5s;
+}
+.load-logo { font-size: 2rem; font-weight: 800; color: var(--gold); letter-spacing: 4px; margin-bottom: 8px; }
+.load-sub { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); margin-bottom: 40px; }
+.load-bar { width: 200px; height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.load-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.3s; border-radius: 2px; }
+
+/* INSTRUCTIONS */
+#instructions {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; z-index: 10;
+  opacity: 1; transition: opacity 1s;
+}
+#instructions.hidden { opacity: 0; }
+.inst-text { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-logo">INDIA INC</div>
+  <div class="load-sub">KNOWLEDGE GRAPH</div>
+  <div class="load-bar"><div class="load-fill" id="load-fill"></div></div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div id="header">
+  <div>
+    <div class="logo">India Inc <span>Knowledge Graph</span></div>
+    <div class="tagline">// every company · every connection · every relationship</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-val" id="s-nodes">0</div><div class="stat-lbl">Companies</div></div>
+    <div class="stat"><div class="stat-val" id="s-edges">0</div><div class="stat-lbl">Connections</div></div>
+    <div class="stat"><div class="stat-val" id="s-sectors">0</div><div class="stat-lbl">Sectors</div></div>
+  </div>
+</div>
+
+<div id="search-bar">
+  <input id="search-input" type="text" placeholder="Search any company..."/>
+  <div id="search-results"></div>
+</div>
+
+<div id="info-panel">
+  <button id="panel-close" onclick="closePanel()">✕</button>
+  <div id="panel-content"></div>
+</div>
+
+<div id="legend">
+  <div class="legend-title">Relationships</div>
+  <div class="legend-item"><div class="legend-line" style="background:#00d4ff"></div> Supplier</div>
+  <div class="legend-item"><div class="legend-line" style="background:#00ff9d"></div> Customer</div>
+  <div class="legend-item"><div class="legend-line" style="background:#ff4560"></div> Competitor</div>
+  <div class="legend-item"><div class="legend-line" style="background:#a855f7"></div> Investor/Owner</div>
+  <div class="legend-item"><div class="legend-line" style="background:#f0b429"></div> Subsidiary</div>
+</div>
+
+<div id="filters">
+  <button class="filter-btn active" onclick="filterSector('ALL',this)">All</button>
+  <button class="filter-btn" onclick="filterSector('Banking',this)">Banking</button>
+  <button class="filter-btn" onclick="filterSector('IT Services',this)">IT</button>
+  <button class="filter-btn" onclick="filterSector('Auto',this)">Auto</button>
+  <button class="filter-btn" onclick="filterSector('Pharma',this)">Pharma</button>
+  <button class="filter-btn" onclick="filterSector('FMCG',this)">FMCG</button>
+  <button class="filter-btn" onclick="filterSector('Energy',this)">Energy</button>
+  <button class="filter-btn" onclick="filterSector('Infrastructure',this)">Infra</button>
+  <button class="filter-btn" onclick="filterSector('Defence',this)">Defence</button>
+  <button class="filter-btn" onclick="filterSector('Chemicals',this)">Chemicals</button>
+</div>
+
+<div id="controls">
+  <button class="ctrl-btn" onclick="zoomIn()" title="Zoom In">+</button>
+  <button class="ctrl-btn" onclick="zoomOut()" title="Zoom Out">−</button>
+  <button class="ctrl-btn" onclick="resetView()" title="Reset">⌂</button>
+</div>
+
+<div id="tooltip"></div>
+
+<div id="instructions">
+  <div class="inst-text">click any node to explore connections</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA — Companies + Relationships
+// ═══════════════════════════════════════════
+
+const SECTOR_COLORS = {
+  "Banking": "#3b82f6",
+  "NBFC": "#60a5fa",
+  "Insurance": "#93c5fd",
+  "IT Services": "#22c55e",
+  "Tech": "#4ade80",
+  "FMCG": "#f97316",
+  "Consumer": "#fb923c",
+  "Consumer Durables": "#fdba74",
+  "Consumer Services": "#f59e0b",
+  "Auto": "#a855f7",
+  "Pharma": "#06b6d4",
+  "Healthcare": "#22d3ee",
+  "Energy": "#ef4444",
+  "Power": "#f87171",
+  "Infrastructure": "#6366f1",
+  "Metals": "#78716c",
+  "Chemicals": "#84cc16",
+  "Telecom": "#ec4899",
+  "Realty": "#8b5cf6",
+  "Defence": "#10b981",
+  "Exchange": "#eab308",
+  "Retail": "#f43f5e",
+  "Conglomerate": "#94a3b8",
+  "Aviation": "#38bdf8",
+  "Energy & Retail": "#fb7185",
+  "Cement": "#a8a29e",
+  "Fintech": "#818cf8"
+};
+
+// Nodes — company data
+const NODES = [
+  // BANKING
+  {id:"HDFCBANK", name:"HDFC Bank", sector:"Banking", icon:"🏦", desc:"India's largest private bank — gold standard in retail banking.", ticker:"HDFCBANK"},
+  {id:"ICICIBANK", name:"ICICI Bank", sector:"Banking", icon:"🏛️", desc:"Second-largest private bank — transformed from corporate to retail.", ticker:"ICICIBANK"},
+  {id:"SBIN", name:"State Bank of India", sector:"Banking", icon:"🏛️", desc:"India's largest bank — nation's banker with unmatched reach.", ticker:"SBIN"},
+  {id:"KOTAKBANK", name:"Kotak Mahindra Bank", sector:"Banking", icon:"🏦", desc:"Premium private bank — quality over quantity approach.", ticker:"KOTAKBANK"},
+  {id:"AXISBANK", name:"Axis Bank", sector:"Banking", icon:"🏦", desc:"Third-largest private bank — repositioning under new management.", ticker:"AXISBANK"},
+  {id:"INDUSINDBK", name:"IndusInd Bank", sector:"Banking", icon:"🏦", desc:"Mid-size private bank — vehicle finance + microfinance specialist.", ticker:"INDUSINDBK"},
+  {id:"FEDERALBNK", name:"Federal Bank", sector:"Banking", icon:"🏦", desc:"Kerala-based private bank — strong NRI remittance franchise.", ticker:"FEDERALBNK"},
+
+  // NBFC
+  {id:"BAJFINANCE", name:"Bajaj Finance", sector:"NBFC", icon:"💰", desc:"India's best NBFC — consumer durables, personal loans, home loans.", ticker:"BAJFINANCE"},
+  {id:"BAJAJFINSV", name:"Bajaj Finserv", sector:"NBFC", icon:"🏦", desc:"Bajaj Group holdco — BFL + insurance + health ecosystem.", ticker:"BAJAJFINSV"},
+  {id:"SHRIRAMFIN", name:"Shriram Finance", sector:"NBFC", icon:"🚛", desc:"India's largest used CV NBFC — truck drivers and SMEs.", ticker:"SHRIRAMFIN"},
+  {id:"CHOLAFIN", name:"Cholamandalam Finance", sector:"NBFC", icon:"🚗", desc:"Murugappa NBFC — vehicle loans, home equity, SME finance.", ticker:"CHOLAFIN"},
+  {id:"MUTHOOTFIN", name:"Muthoot Finance", sector:"NBFC", icon:"🥇", desc:"India's largest gold loan NBFC — lending against gold jewellery.", ticker:"MUTHOOTFIN"},
+  {id:"RECLTD", name:"REC Limited", sector:"NBFC", icon:"⚡", desc:"Govt power sector lender — loans to utilities and RE developers.", ticker:"RECLTD"},
+  {id:"PFC", name:"Power Finance Corp", sector:"NBFC", icon:"⚡", desc:"India's largest power sector NBFC — generators, discoms, T&D.", ticker:"PFC"},
+  {id:"IRFC", name:"IRFC", sector:"NBFC", icon:"🚂", desc:"Indian Railway Finance Corp — funds Railways capex via bond market.", ticker:"IRFC"},
+  {id:"HDFCAMC", name:"HDFC AMC", sector:"NBFC", icon:"📈", desc:"India's largest mutual fund — ₹7L Cr AUM.", ticker:"HDFCAMC"},
+
+  // IT
+  {id:"TCS", name:"TCS", sector:"IT Services", icon:"💻", desc:"India's largest IT company — ₹2.5L Cr revenue giant.", ticker:"TCS"},
+  {id:"INFY", name:"Infosys", sector:"IT Services", icon:"🖥️", desc:"India's second-largest IT — consulting-led digital transformation.", ticker:"INFY"},
+  {id:"HCLTECH", name:"HCL Technologies", sector:"IT Services", icon:"⚙️", desc:"Third-largest IT — strong in engineering and products.", ticker:"HCLTECH"},
+  {id:"WIPRO", name:"Wipro", sector:"IT Services", icon:"🔵", desc:"Fourth-largest IT — BPO and diversified verticals.", ticker:"WIPRO"},
+  {id:"PERSISTENT", name:"Persistent Systems", sector:"IT Services", icon:"💻", desc:"Fastest-growing mid-tier IT — GenAI focus.", ticker:"PERSISTENT"},
+  {id:"LTIM", name:"LTIMindtree", sector:"IT Services", icon:"💻", desc:"L&T's IT arm — post-merger of LTI and Mindtree.", ticker:"LTIM"},
+  {id:"MPHASIS", name:"Mphasis", sector:"IT Services", icon:"💻", desc:"Banking tech specialist — Blackstone-backed.", ticker:"MPHASIS"},
+  {id:"TATAELXSI", name:"Tata Elxsi", sector:"IT Services", icon:"🚗", desc:"Tata design + tech — automotive, media, healthcare.", ticker:"TATAELXSI"},
+  {id:"KPITTECH", name:"KPIT Technologies", sector:"IT Services", icon:"🚗", desc:"Pune automotive software — EV, ADAS, diagnostics.", ticker:"KPITTECH"},
+
+  // AUTO
+  {id:"MARUTI", name:"Maruti Suzuki", sector:"Auto", icon:"🚗", desc:"India's largest passenger vehicle maker — 40%+ market share.", ticker:"MARUTI"},
+  {id:"M&M", name:"Mahindra & Mahindra", sector:"Auto", icon:"🚙", desc:"India's SUV king — Scorpio, Thar, XUV700.", ticker:"M&M"},
+  {id:"TATAMOTORS", name:"Tata Motors", sector:"Auto", icon:"🚘", desc:"JLR + India EV leader + CV trucks.", ticker:"TATAMOTORS"},
+  {id:"BAJAJ-AUTO", name:"Bajaj Auto", sector:"Auto", icon:"🏍️", desc:"Premium 2W + 3W — Pulsar, Chetak, Qute.", ticker:"BAJAJ-AUTO"},
+  {id:"EICHERMOT", name:"Eicher Motors", sector:"Auto", icon:"🏍️", desc:"Royal Enfield parent — premium leisure motorcycle monopoly.", ticker:"EICHERMOT"},
+  {id:"HEROMOTOCO", name:"Hero MotoCorp", sector:"Auto", icon:"🏍️", desc:"World's largest 2W by volume — Splendor, Passion.", ticker:"HEROMOTOCO"},
+  {id:"ASHOKLEY", name:"Ashok Leyland", sector:"Auto", icon:"🚛", desc:"Hinduja Group CV maker — trucks, buses, defence.", ticker:"ASHOKLEY"},
+  {id:"BHARATFORG", name:"Bharat Forge", sector:"Auto", icon:"⚙️", desc:"Pune forging giant — auto + defence + aerospace.", ticker:"BHARATFORG"},
+  {id:"MOTHERSON", name:"Samvardhana Motherson", sector:"Auto", icon:"🚗", desc:"Global auto components — mirrors, bumpers, wiring.", ticker:"MOTHERSON"},
+  {id:"MSUMI", name:"Motherson Sumi Wiring", sector:"Auto", icon:"🔌", desc:"India's largest auto wiring harness maker.", ticker:"MSUMI"},
+  {id:"SONACOMS", name:"Sona BLW Precision", sector:"Auto", icon:"⚙️", desc:"Differential gears + BLDC motors — EV play.", ticker:"SONACOMS"},
+  {id:"BALKRISIND", name:"Balkrishna Industries", sector:"Auto", icon:"🚜", desc:"Off-highway tyre specialist — 65%+ revenue from exports.", ticker:"BALKRISIND"},
+  {id:"MRF", name:"MRF", sector:"Auto", icon:"🏎️", desc:"India's largest tyre maker — highest-priced share.", ticker:"MRF"},
+
+  // FMCG
+  {id:"HINDUNILVR", name:"Hindustan Unilever", sector:"FMCG", icon:"🧴", desc:"India's largest FMCG — 90%+ households use HUL products.", ticker:"HINDUNILVR"},
+  {id:"ITC", name:"ITC", sector:"FMCG", icon:"🚬", desc:"Cigarettes + FMCG foods + hotels + agri diversified.", ticker:"ITC"},
+  {id:"NESTLEIND", name:"Nestle India", sector:"FMCG", icon:"🍫", desc:"Maggi, KitKat, Munch — category dominators.", ticker:"NESTLEIND"},
+  {id:"TATACONSUM", name:"Tata Consumer", sector:"FMCG", icon:"☕", desc:"Tata tea, coffee, salt, foods under one roof.", ticker:"TATACONSUM"},
+  {id:"DABUR", name:"Dabur India", sector:"FMCG", icon:"🌿", desc:"Ayurveda-based FMCG — Real juice, Chyawanprash.", ticker:"DABUR"},
+  {id:"MARICO", name:"Marico", sector:"FMCG", icon:"🥥", desc:"Parachute coconut oil + Saffola — household staples.", ticker:"MARICO"},
+  {id:"BRITANNIA", name:"Britannia Industries", sector:"FMCG", icon:"🍪", desc:"India's largest biscuits — Good Day, Marie, Tiger.", ticker:"BRITANNIA"},
+  {id:"GODREJCP", name:"Godrej Consumer", sector:"FMCG", icon:"🧴", desc:"Good Knight, Cinthol, HIT, Godrej Expert hair color.", ticker:"GODREJCP"},
+
+  // PHARMA
+  {id:"SUNPHARMA", name:"Sun Pharmaceutical", sector:"Pharma", icon:"💊", desc:"India's largest pharma — specialty + generics + dermatology.", ticker:"SUNPHARMA"},
+  {id:"DRREDDY", name:"Dr. Reddy's Labs", sector:"Pharma", icon:"🧪", desc:"Hyderabad pharma — US generics + biosimilar ambitions.", ticker:"DRREDDY"},
+  {id:"CIPLA", name:"Cipla", sector:"Pharma", icon:"💉", desc:"Pune pharma — respiratory leadership globally.", ticker:"CIPLA"},
+  {id:"LUPIN", name:"Lupin", sector:"Pharma", icon:"💊", desc:"Mumbai pharma — US generics, Japan, branded India.", ticker:"LUPIN"},
+  {id:"DIVISLAB", name:"Divi's Laboratories", sector:"Pharma", icon:"🧪", desc:"World's largest custom synthesis and generic API maker.", ticker:"DIVISLAB"},
+  {id:"LAURUSLABS", name:"Laurus Labs", sector:"Pharma", icon:"🧪", desc:"Hyderabad API + CDMO — ARV, oncology, synthesis.", ticker:"LAURUSLABS"},
+  {id:"BIOCON", name:"Biocon", sector:"Pharma", icon:"🧬", desc:"Bengaluru biotech — biologics, biosimilars, generic APIs.", ticker:"BIOCON"},
+  {id:"MANKIND", name:"Mankind Pharma", sector:"Pharma", icon:"💊", desc:"India's fastest-growing domestic pharma — affordable branded generics.", ticker:"MANKIND"},
+
+  // ENERGY
+  {id:"RELIANCE", name:"Reliance Industries", sector:"Energy & Retail", icon:"🔋", desc:"India's most valuable company — oil, Jio, retail, new energy.", ticker:"RELIANCE"},
+  {id:"ONGC", name:"ONGC", sector:"Energy", icon:"🛢️", desc:"India's largest oil & gas producer — state-owned upstream.", ticker:"ONGC"},
+  {id:"COALINDIA", name:"Coal India", sector:"Energy", icon:"⛏️", desc:"World's largest coal miner — supplies 80%+ India's coal needs.", ticker:"COALINDIA"},
+  {id:"IOC", name:"Indian Oil Corp", sector:"Energy", icon:"⛽", desc:"India's largest oil refiner and fuel retailer.", ticker:"IOC"},
+  {id:"BPCL", name:"BPCL", sector:"Energy", icon:"⛽", desc:"Bharat Petroleum — fuel retail PSU.", ticker:"BPCL"},
+  {id:"GUJGAS", name:"Gujarat Gas", sector:"Energy", icon:"🔥", desc:"Gujarat's dominant city gas distribution — CNG + PNG leader.", ticker:"GUJGAS"},
+  {id:"IGL", name:"IGL", sector:"Energy", icon:"🔥", desc:"Delhi NCR's city gas distribution — CNG + PNG for 25M+.", ticker:"IGL"},
+  {id:"PETRONET", name:"Petronet LNG", sector:"Energy", icon:"⛽", desc:"India's largest LNG terminal operator — Dahej + Kochi.", ticker:"PETRONET"},
+
+  // POWER
+  {id:"NTPC", name:"NTPC", sector:"Power", icon:"⚡", desc:"India's largest power generator — coal thermal + renewable.", ticker:"NTPC"},
+  {id:"POWERGRID", name:"Power Grid Corp", sector:"Power", icon:"🔌", desc:"India's national electricity transmission backbone.", ticker:"POWERGRID"},
+  {id:"ADANIGREEN", name:"Adani Green Energy", sector:"Power", icon:"☀️", desc:"India's largest renewable energy company.", ticker:"ADANIGREEN"},
+  {id:"SUZLON", name:"Suzlon Energy", sector:"Power", icon:"💨", desc:"India's largest wind energy company — back from bankruptcy.", ticker:"SUZLON"},
+  {id:"TATAPOWER", name:"Tata Power", sector:"Power", icon:"⚡", desc:"Tata integrated power — generation, distribution, solar EPC.", ticker:"TATAPOWER"},
+  {id:"WAAREEENER", name:"Waaree Energies", sector:"Power", icon:"☀️", desc:"India's largest solar module manufacturer.", ticker:"WAAREEENER"},
+  {id:"INOXWIND", name:"Inox Wind", sector:"Power", icon:"💨", desc:"Gujarat wind turbine manufacturer — onshore wind.", ticker:"INOXWIND"},
+
+  // INFRASTRUCTURE
+  {id:"LT", name:"Larsen & Toubro", sector:"Infrastructure", icon:"🏗️", desc:"India's engineering & construction giant.", ticker:"LT"},
+  {id:"ADANIPORTS", name:"Adani Ports & SEZ", sector:"Infrastructure", icon:"⚓", desc:"India's largest private port operator — Mundra + 13 ports.", ticker:"ADANIPORTS"},
+  {id:"GMRAIRPORT", name:"GMR Airports", sector:"Infrastructure", icon:"✈️", desc:"India's largest airport operator — Delhi, Hyderabad.", ticker:"GMRAIRPORT"},
+  {id:"ABB", name:"ABB Power Products", sector:"Infrastructure", icon:"⚡", desc:"ABB India — transformers, switchgear for power infra.", ticker:"ABB"},
+  {id:"SIEMENS", name:"Siemens India", sector:"Infrastructure", icon:"🔌", desc:"German engineering giant — energy, smart infra, healthcare.", ticker:"SIEMENS"},
+  {id:"THERMAX", name:"Thermax", sector:"Infrastructure", icon:"🏭", desc:"Pune engineering — energy, environment, chemical solutions.", ticker:"THERMAX"},
+  {id:"APARINDS", name:"Apar Industries", sector:"Infrastructure", icon:"🔌", desc:"Mumbai cables + transformer oil + conductors.", ticker:"APARINDS"},
+  {id:"KALPATARU", name:"Kalpataru Projects", sector:"Infrastructure", icon:"🔌", desc:"Mumbai power T&D + railways + roads EPC.", ticker:"KALPATARU"},
+
+  // METALS
+  {id:"TATASTEEL", name:"Tata Steel", sector:"Metals", icon:"🏗️", desc:"India's largest steel — India + UK/Europe operations.", ticker:"TATASTEEL"},
+  {id:"JSWSTEEL", name:"JSW Steel", sector:"Metals", icon:"⚙️", desc:"Sajjan Jindal's steel empire — India's most efficient.", ticker:"JSWSTEEL"},
+  {id:"HINDALCO", name:"Hindalco Industries", sector:"Metals", icon:"🔩", desc:"Aditya Birla metals — copper + aluminium + Novelis.", ticker:"HINDALCO"},
+  {id:"SAIL", name:"SAIL", sector:"Metals", icon:"🔩", desc:"India's largest government steel company.", ticker:"SAIL"},
+  {id:"NMDC", name:"NMDC", sector:"Metals", icon:"⛏️", desc:"India's largest iron ore mining PSU.", ticker:"NMDC"},
+  {id:"HINDZINC", name:"Hindustan Zinc", sector:"Metals", icon:"🔩", desc:"India's zinc monopoly — Vedanta subsidiary.", ticker:"HINDZINC"},
+  {id:"VEDL", name:"Vedanta", sector:"Metals", icon:"⛏️", desc:"India's largest diversified natural resources company.", ticker:"VEDL"},
+
+  // TELECOM
+  {id:"BHARTIARTL", name:"Bharti Airtel", sector:"Telecom", icon:"📡", desc:"India's largest private telecom — mobile, broadband, Africa.", ticker:"BHARTIARTL"},
+  {id:"IDEA", name:"Vodafone Idea", sector:"Telecom", icon:"📱", desc:"India's third telecom — struggling for survival.", ticker:"IDEA"},
+  {id:"INDUSTOWER", name:"Indus Towers", sector:"Telecom", icon:"📡", desc:"India's largest telecom tower company — 220,000+ towers.", ticker:"INDUSTOWER"},
+  {id:"TATACOMM", name:"Tata Communications", sector:"Telecom", icon:"🌐", desc:"B2B telecom — global data network + cloud services.", ticker:"TATACOMM"},
+
+  // CHEMICALS
+  {id:"SRF", name:"SRF Limited", sector:"Chemicals", icon:"🧪", desc:"Chemicals + packaging + technical textiles conglomerate.", ticker:"SRF"},
+  {id:"DEEPAKNTR", name:"Deepak Nitrite", sector:"Chemicals", icon:"🧪", desc:"Phenol, acetone, specialty chemicals — Vadodara.", ticker:"DEEPAKNTR"},
+  {id:"VINATIORGA", name:"Vinati Organics", sector:"Chemicals", icon:"🧪", desc:"ATBS + IBB + antioxidants — niche global dominance.", ticker:"VINATIORGA"},
+  {id:"AARTIIND", name:"Aarti Industries", sector:"Chemicals", icon:"🧪", desc:"Mumbai benzene derivatives — pharma intermediates.", ticker:"AARTIIND"},
+  {id:"NAVINFLUOR", name:"Navin Fluorine", sector:"Chemicals", icon:"🧪", desc:"Gujarat specialty fluorine chemistry — pharma + agro.", ticker:"NAVINFLUOR"},
+
+  // DEFENCE
+  {id:"BEL", name:"Bharat Electronics", sector:"Defence", icon:"🛡️", desc:"India's defence electronics champion — radars, sonars.", ticker:"BEL"},
+  {id:"HAL", name:"HAL", sector:"Defence", icon:"✈️", desc:"Bengaluru defence PSU — aircraft, helicopters, engines.", ticker:"HAL"},
+  {id:"MAZDOCK", name:"Mazagon Dock", sector:"Defence", icon:"🚢", desc:"Mumbai naval shipyard — submarines, destroyers.", ticker:"MAZDOCK"},
+  {id:"BDL", name:"Bharat Dynamics", sector:"Defence", icon:"🚀", desc:"Hyderabad defence PSU — missiles, torpedoes.", ticker:"BDL"},
+
+  // HEALTHCARE
+  {id:"APOLLOHOSP", name:"Apollo Hospitals", sector:"Healthcare", icon:"🏥", desc:"India's largest private hospital chain — 70+ hospitals.", ticker:"APOLLOHOSP"},
+  {id:"NH", name:"Narayana Hrudayalaya", sector:"Healthcare", icon:"🏥", desc:"Bengaluru affordable healthcare — cardiac + multi-speciality.", ticker:"NH"},
+
+  // EXCHANGE
+  {id:"BSE", name:"BSE", sector:"Exchange", icon:"📈", desc:"Asia's oldest stock exchange — equity, derivatives.", ticker:"BSE"},
+  {id:"CDSL", name:"CDSL", sector:"Exchange", icon:"📊", desc:"Central Depository — India's stock market infrastructure.", ticker:"CDSL"},
+  {id:"ANGELONE", name:"Angel One", sector:"Exchange", icon:"📈", desc:"India's largest retail stockbroker — discount brokerage.", ticker:"ANGELONE"},
+  {id:"360ONE", name:"360 ONE WAM", sector:"Exchange", icon:"💼", desc:"Premium wealth + asset management for UHNIs.", ticker:"360ONE"},
+
+  // REALTY
+  {id:"DLF", name:"DLF", sector:"Realty", icon:"🏢", desc:"India's largest real estate — luxury housing + commercial offices.", ticker:"DLF"},
+  {id:"OBEROIRLTY", name:"Oberoi Realty", sector:"Realty", icon:"🏢", desc:"Mumbai premium developer — luxury residential + commercial.", ticker:"OBEROIRLTY"},
+  {id:"GODREJPROP", name:"Godrej Properties", sector:"Realty", icon:"🏠", desc:"Godrej Group real estate — pan-India residential.", ticker:"GODREJPROP"},
+  {id:"PHOENIXLTD", name:"Phoenix Mills", sector:"Retail", icon:"🛒", desc:"India's largest premium mall operator.", ticker:"PHOENIXLTD"},
+
+  // CONGLOMERATE
+  {id:"ADANIENT", name:"Adani Enterprises", sector:"Conglomerate", icon:"🏢", desc:"Gautam Adani's flagship — airports, green energy, mining.", ticker:"ADANIENT"},
+  {id:"GRASIM", name:"Grasim Industries", sector:"Conglomerate", icon:"🏭", desc:"Aditya Birla holdco — VSF, cement, financial services, paints.", ticker:"GRASIM"},
+
+  // CONSUMER
+  {id:"ASIANPAINT", name:"Asian Paints", sector:"Consumer", icon:"🎨", desc:"India's largest paint company — 50%+ market share.", ticker:"ASIANPAINT"},
+  {id:"TITAN", name:"Titan Company", sector:"Consumer", icon:"💎", desc:"Tata jewellery + lifestyle — Tanishq, Fastrack, Titan.", ticker:"TITAN"},
+  {id:"PIDILITIND", name:"Pidilite Industries", sector:"Consumer", icon:"🔧", desc:"Fevicol parent — adhesives and construction chemicals monopoly.", ticker:"PIDILITIND"},
+  {id:"DIXON", name:"Dixon Technologies", sector:"Consumer Durables", icon:"📺", desc:"India's largest electronics EMS — TVs, mobiles, LED.", ticker:"DIXON"},
+  {id:"HAVELLS", name:"Havells India", sector:"Consumer Durables", icon:"💡", desc:"Premium electrical goods — wires, fans, switches, Lloyd AC.", ticker:"HAVELLS"},
+  {id:"VOLTAS", name:"Voltas", sector:"Consumer Durables", icon:"❄️", desc:"Tata Group's AC — India's #1 room AC brand.", ticker:"VOLTAS"},
+
+  // RETAIL
+  {id:"DMART", name:"Avenue Supermarts", sector:"Retail", icon:"🛒", desc:"India's most profitable retailer — EDLP model.", ticker:"DMART"},
+  {id:"TRENT", name:"Trent", sector:"Retail", icon:"👗", desc:"Tata fast fashion — Westside, Zudio.", ticker:"TRENT"},
+  {id:"NAUKRI", name:"Info Edge (Naukri)", sector:"Tech", icon:"💼", desc:"India's job search leader — Naukri.com + investor.", ticker:"NAUKRI"},
+
+  // INSURANCE
+  {id:"HDFCLIFE", name:"HDFC Life Insurance", sector:"Insurance", icon:"🛡️", desc:"India's leading private life insurer.", ticker:"HDFCLIFE"},
+  {id:"SBILIFE", name:"SBI Life Insurance", sector:"Insurance", icon:"🛡️", desc:"SBI's life insurance subsidiary — largest by new business.", ticker:"SBILIFE"},
+  {id:"LIC", name:"LIC", sector:"Insurance", icon:"🛡️", desc:"Life Insurance Corp — India's largest insurer ₹45L Cr AUM.", ticker:"LICI"},
+
+  // AVIATION
+  {id:"INDIGO", name:"IndiGo", sector:"Aviation", icon:"✈️", desc:"India's largest airline — 60%+ domestic market share.", ticker:"INDIGO"},
+
+  // CONSUMER SERVICES  
+  {id:"ETERNAL", name:"Eternal (Zomato)", sector:"Consumer Services", icon:"🍕", desc:"India's food delivery + quick commerce giant.", ticker:"ETERNAL"},
+  {id:"IRCTC", name:"IRCTC", sector:"Consumer Services", icon:"🚂", desc:"Indian Railways e-commerce — ticketing monopoly.", ticker:"IRCTC"},
+  {id:"CROMPTON", name:"Crompton Consumer", sector:"Consumer Durables", icon:"🌀", desc:"Mumbai ECD company — fans, water heaters, pumps, LED lighting. India #2 fan brand.", ticker:"CROMPTON"},
+];
+
+// Edges — relationships between companies
+// Types: supplier, customer, competitor, investor, subsidiary
+const EDGES = [
+  // BANKING ECOSYSTEM
+  {source:"HDFCBANK", target:"BAJFINANCE", type:"competitor", label:"Compete in retail lending"},
+  {source:"HDFCBANK", target:"HDFCLIFE", type:"subsidiary", label:"HDFC Life — bancassurance partner"},
+  {source:"HDFCBANK", target:"HDFCAMC", type:"subsidiary", label:"HDFC AMC — distribution partner"},
+  {source:"SBIN", target:"SBILIFE", type:"subsidiary", label:"SBI Life — bancassurance arm"},
+  {source:"ICICIBANK", target:"HDFCBANK", type:"competitor", label:"Compete across retail banking"},
+  {source:"AXISBANK", target:"HDFCBANK", type:"competitor", label:"Compete in credit cards + home loans"},
+  {source:"BAJFINANCE", target:"BAJAJFINSV", type:"subsidiary", label:"BFL is core subsidiary"},
+  {source:"MUTHOOTFIN", target:"SBIN", type:"competitor", label:"Compete in gold loans"},
+  {source:"RECLTD", target:"PFC", type:"subsidiary", label:"REC is PFC subsidiary"},
+  {source:"IRFC", target:"SBIN", type:"customer", label:"IRFC raises bonds via SBI"},
+  {source:"INDUSTOWER", target:"HDFCBANK", type:"customer", label:"HDFC Bank provides working capital"},
+
+  // AUTO SUPPLY CHAIN
+  {source:"MSUMI", target:"MARUTI", type:"supplier", label:"Wiring harnesses — 40yr relationship"},
+  {source:"MSUMI", target:"M&M", type:"supplier", label:"Wiring for XUV, Scorpio"},
+  {source:"MOTHERSON", target:"MARUTI", type:"supplier", label:"Mirrors, polymer parts"},
+  {source:"MOTHERSON", target:"TATAMOTORS", type:"supplier", label:"JLR + India PV components"},
+  {source:"BHARATFORG", target:"TATAMOTORS", type:"supplier", label:"Forgings for CVs"},
+  {source:"BHARATFORG", target:"ASHOKLEY", type:"supplier", label:"Crankshafts, axle beams"},
+  {source:"SONACOMS", target:"M&M", type:"supplier", label:"Differential gears + EV motors"},
+  {source:"SONACOMS", target:"TATAMOTORS", type:"supplier", label:"Gears for Tata vehicles"},
+  {source:"MRF", target:"MARUTI", type:"supplier", label:"OEM tyres for Maruti cars"},
+  {source:"BALKRISIND", target:"MARUTI", type:"customer", label:"BKT sells to global OEMs"},
+  {source:"TATAELXSI", target:"TATAMOTORS", type:"supplier", label:"SDV software for Tata EVs"},
+  {source:"KPITTECH", target:"M&M", type:"supplier", label:"EV software for BE series"},
+  {source:"KPITTECH", target:"TATAMOTORS", type:"supplier", label:"Powertrain software"},
+  {source:"MARUTI", target:"TATAMOTORS", type:"competitor", label:"Compete across PV segments"},
+  {source:"MARUTI", target:"M&M", type:"competitor", label:"Brezza vs XUV — SUV battle"},
+  {source:"BAJAJ-AUTO", target:"HEROMOTOCO", type:"competitor", label:"2W market battle"},
+  {source:"EICHERMOT", target:"BAJAJ-AUTO", type:"competitor", label:"Premium motorcycle segment"},
+  {source:"ASHOKLEY", target:"TATAMOTORS", type:"competitor", label:"Compete in CV trucks + buses"},
+
+  // ENERGY ECOSYSTEM
+  {source:"ONGC", target:"BPCL", type:"supplier", label:"Crude supply to BPCL refineries"},
+  {source:"ONGC", target:"IOC", type:"supplier", label:"Crude supply to IOC refineries"},
+  {source:"COALINDIA", target:"NTPC", type:"supplier", label:"Coal supply — 90%+ NTPC fuel"},
+  {source:"COALINDIA", target:"TATASTEEL", type:"supplier", label:"Coking coal for steel"},
+  {source:"COALINDIA", target:"JSWSTEEL", type:"supplier", label:"Coal for JSW blast furnace"},
+  {source:"NTPC", target:"RECLTD", type:"customer", label:"NTPC borrows from REC"},
+  {source:"NTPC", target:"PFC", type:"customer", label:"PFC funds NTPC capex"},
+  {source:"ADANIGREEN", target:"WAAREEENER", type:"customer", label:"Buys solar modules from Waaree"},
+  {source:"TATAPOWER", target:"WAAREEENER", type:"competitor", label:"Both solar EPC players"},
+  {source:"PETRONET", target:"IOC", type:"customer", label:"IOC is Petronet anchor shareholder"},
+  {source:"PETRONET", target:"BPCL", type:"customer", label:"BPCL is Petronet anchor shareholder"},
+  {source:"GUJGAS", target:"PETRONET", type:"customer", label:"Buys LNG from Petronet Dahej"},
+  {source:"IGL", target:"PETRONET", type:"customer", label:"LNG procurement — city gas"},
+  {source:"RELIANCE", target:"BHARTIARTL", type:"competitor", label:"Jio vs Airtel — India's biggest telecom battle"},
+  {source:"SUZLON", target:"INOXWIND", type:"competitor", label:"Wind turbine market battle"},
+
+  // POWER INFRASTRUCTURE
+  {source:"POWERGRID", target:"ADANIENT", type:"competitor", label:"Transmission network competition"},
+  {source:"ABB", target:"POWERGRID", type:"supplier", label:"Transformers for Power Grid"},
+  {source:"SIEMENS", target:"POWERGRID", type:"supplier", label:"Grid automation + switchgear"},
+  {source:"APARINDS", target:"POWERGRID", type:"supplier", label:"HTLS conductors for transmission"},
+  {source:"KALPATARU", target:"POWERGRID", type:"supplier", label:"T&D EPC projects"},
+
+  // STEEL ECOSYSTEM
+  {source:"NMDC", target:"TATASTEEL", type:"supplier", label:"Iron ore supply"},
+  {source:"NMDC", target:"JSWSTEEL", type:"supplier", label:"Iron ore for Vijayanagar"},
+  {source:"NMDC", target:"SAIL", type:"supplier", label:"Iron ore for PSU plants"},
+  {source:"TATASTEEL", target:"JSWSTEEL", type:"competitor", label:"Compete for auto + infra orders"},
+  {source:"HINDALCO", target:"TATASTEEL", type:"competitor", label:"Compete in packaging materials"},
+  {source:"HINDZINC", target:"VEDL", type:"subsidiary", label:"HZL is Vedanta subsidiary"},
+
+  // IT ECOSYSTEM
+  {source:"TCS", target:"INFY", type:"competitor", label:"Compete for mega IT deals globally"},
+  {source:"INFY", target:"HCLTECH", type:"competitor", label:"Compete in ERP + cloud"},
+  {source:"WIPRO", target:"TCS", type:"competitor", label:"IT services competition"},
+  {source:"LTIM", target:"TCS", type:"competitor", label:"Compete for BFSI + manufacturing IT"},
+  {source:"MPHASIS", target:"LTIM", type:"competitor", label:"Compete in US BFSI IT"},
+  {source:"PERSISTENT", target:"INFY", type:"competitor", label:"GenAI + product engineering"},
+  {source:"TCS", target:"HDFCBANK", type:"supplier", label:"Core banking — TCS BaNCS"},
+  {source:"INFY", target:"AXISBANK", type:"supplier", label:"Finacle core banking"},
+  {source:"TATAELXSI", target:"TATAMOTORS", type:"subsidiary", label:"Tata Group company"},
+  {source:"LTIM", target:"LT", type:"subsidiary", label:"L&T IT subsidiary"},
+
+  // PHARMA ECOSYSTEM
+  {source:"DIVISLAB", target:"SUNPHARMA", type:"supplier", label:"Custom synthesis APIs"},
+  {source:"DIVISLAB", target:"DRREDDY", type:"supplier", label:"Generic API supply"},
+  {source:"LAURUSLABS", target:"SUNPHARMA", type:"supplier", label:"ARV + oncology APIs"},
+  {source:"AARTIIND", target:"SUNPHARMA", type:"supplier", label:"Pharma intermediates"},
+  {source:"AARTIIND", target:"CIPLA", type:"supplier", label:"API building blocks"},
+  {source:"NAVINFLUOR", target:"DRREDDY", type:"supplier", label:"Fluorinated API intermediates"},
+  {source:"SUNPHARMA", target:"DRREDDY", type:"competitor", label:"Compete in US generics + India"},
+  {source:"CIPLA", target:"LUPIN", type:"competitor", label:"Compete in respiratory India"},
+  {source:"BIOCON", target:"DRREDDY", type:"competitor", label:"Biosimilars competition"},
+  {source:"MANKIND", target:"SUNPHARMA", type:"competitor", label:"India domestic pharma battle"},
+
+  // CONGLOMERATE CONNECTIONS
+  {source:"GRASIM", target:"HINDALCO", type:"investor", label:"Both Aditya Birla Group"},
+  {source:"GRASIM", target:"BAJFINANCE", type:"competitor", label:"Birla paints vs ecosystem"},
+  {source:"ADANIENT", target:"ADANIGREEN", type:"subsidiary", label:"Adani Group incubator"},
+  {source:"ADANIENT", target:"ADANIPORTS", type:"subsidiary", label:"Adani Group company"},
+  {source:"TATAMOTORS", target:"TATAPOWER", type:"investor", label:"Both Tata Group — EV + charging"},
+  {source:"TATACONSUM", target:"TATAMOTORS", type:"investor", label:"Tata Group — shared DNA"},
+  {source:"TATAELXSI", target:"TATAPOWER", type:"investor", label:"Tata Group synergies"},
+
+  // EXCHANGE / MARKET
+  {source:"BSE", target:"CDSL", type:"investor", label:"BSE holds 24% in CDSL"},
+  {source:"CDSL", target:"ANGELONE", type:"supplier", label:"CDSL processes Angel's trades"},
+  {source:"CDSL", target:"HDFCBANK", type:"supplier", label:"CDSL services bank DP accounts"},
+  {source:"ANGELONE", target:"BSE", type:"customer", label:"Angel routes trades via BSE"},
+  {source:"LIC", target:"SBIN", type:"investor", label:"LIC major SBI shareholder"},
+  {source:"LIC", target:"HDFCBANK", type:"investor", label:"LIC top 10 HDFC Bank holder"},
+  {source:"LIC", target:"RELIANCE", type:"investor", label:"LIC large Reliance stake"},
+  {source:"LIC", target:"NTPC", type:"investor", label:"LIC major NTPC shareholder"},
+  {source:"NAUKRI", target:"ETERNAL", type:"investor", label:"Info Edge early Zomato investor"},
+  {source:"NAUKRI", target:"HDFCBANK", type:"customer", label:"Naukri uses HDFC for salary processing"},
+
+  // HEALTHCARE
+  {source:"APOLLOHOSP", target:"SUNPHARMA", type:"customer", label:"Buys drugs for hospital formulary"},
+  {source:"APOLLOHOSP", target:"CIPLA", type:"customer", label:"Respiratory drugs in hospitals"},
+  {source:"NH", target:"SUNPHARMA", type:"customer", label:"Cardiac drug procurement"},
+
+  // CONSUMER ECOSYSTEM
+  {source:"ASIANPAINT", target:"GRASIM", type:"competitor", label:"Birla Opus vs Asian Paints"},
+  {source:"PIDILITIND", target:"ASIANPAINT", type:"supplier", label:"Pidilite putty + primer for painters"},
+  {source:"DIXON", target:"MARUTI", type:"competitor", label:"Both compete for Indian consumer wallet"},
+  {source:"HAVELLS", target:"CROMPTON", type:"competitor", label:"Fan + electrical goods battle"},
+  {source:"VOLTAS", target:"HAVELLS", type:"competitor", label:"AC + electrical goods"},
+  {source:"TITAN", target:"TATACONSUM", type:"investor", label:"Both Tata Group companies"},
+
+  // DEFENCE
+  {source:"HAL", target:"BEL", type:"customer", label:"HAL buys avionics from BEL"},
+  {source:"BDL", target:"HAL", type:"customer", label:"BDL missiles for HAL aircraft"},
+  {source:"MAZDOCK", target:"BDL", type:"customer", label:"Mazagon uses BDL torpedoes for submarines"},
+  {source:"BEL", target:"LT", type:"competitor", label:"Compete in defence electronics EPC"},
+  {source:"HAL", target:"BHARATFORG", type:"customer", label:"Forged aerospace components from Bharat Forge"},
+
+  // TELECOM
+  {source:"BHARTIARTL", target:"INDUSTOWER", type:"customer", label:"Airtel is Indus Towers anchor tenant"},
+  {source:"IDEA", target:"INDUSTOWER", type:"customer", label:"Vi is major Indus tenant — risk"},
+  {source:"BHARTIARTL", target:"TATACOMM", type:"customer", label:"Uses Tata undersea cables"},
+  {source:"RELIANCE", target:"INDUSTOWER", type:"customer", label:"Jio uses some Indus towers"},
+
+  // INFRASTRUCTURE
+  {source:"LT", target:"NTPC", type:"supplier", label:"L&T builds NTPC power plants"},
+  {source:"LT", target:"ADANIGREEN", type:"supplier", label:"Solar EPC for Adani projects"},
+  {source:"LT", target:"LTIM", type:"subsidiary", label:"LTIMindtree is L&T subsidiary"},
+  {source:"GMRAIRPORT", target:"ADANIENT", type:"competitor", label:"Compete for airport concessions"},
+  {source:"ADANIPORTS", target:"JSWSTEEL", type:"customer", label:"JSW uses Jaigarh port captively"},
+  {source:"THERMAX", target:"NTPC", type:"supplier", label:"Boilers + heat recovery for NTPC"},
+
+  // AVIATION
+  {source:"INDIGO", target:"TATACOMM", type:"customer", label:"Uses Tata network for connectivity"},
+  {source:"INDIGO", target:"IRCTC", type:"competitor", label:"Compete for travel booking wallet"},
+  {source:"IRCTC", target:"ETERNAL", type:"competitor", label:"IRCTC food vs Zomato at stations"},
+];
+
+// ═══════════════════════════════════════════
+// GRAPH ENGINE
+// ═══════════════════════════════════════════
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+let nodes = [], edges = [];
+let selectedNode = null;
+let hoveredNode = null;
+let activeFilter = 'ALL';
+let zoom = 1, panX = 0, panY = 0;
+let dragging = false, lastMouse = {x:0, y:0};
+let isDraggingNode = null;
+let animFrame;
+let simRunning = true;
+let instructions = document.getElementById('instructions');
+
+// Build node map
+const nodeMap = {};
+NODES.forEach(n => { nodeMap[n.id] = n; });
+
+// Build adjacency
+const adjacency = {};
+NODES.forEach(n => { adjacency[n.id] = []; });
+EDGES.forEach(e => {
+  if (adjacency[e.source]) adjacency[e.source].push({id: e.target, type: e.type, label: e.label});
+  if (adjacency[e.target]) adjacency[e.target].push({id: e.source, type: e.type, label: e.label});
+});
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+
+function initPositions() {
+  // Position nodes in clusters by sector
+  const sectors = [...new Set(NODES.map(n => n.sector))];
+  const sectorAngles = {};
+  sectors.forEach((s, i) => {
+    sectorAngles[s] = (i / sectors.length) * Math.PI * 2;
+  });
+
+  nodes = NODES.map(n => {
+    const angle = sectorAngles[n.sector] + (Math.random() - 0.5) * 0.8;
+    const radius = 180 + Math.random() * 120;
+    return {
+      ...n,
+      x: W/2 + Math.cos(angle) * radius,
+      y: H/2 + Math.sin(angle) * radius,
+      vx: 0, vy: 0,
+      radius: 8,
+      alpha: 1
+    };
+  });
+
+  edges = EDGES.map(e => ({...e}));
+}
+
+function getEdgeColor(type) {
+  switch(type) {
+    case 'supplier': return '#00d4ff';
+    case 'customer': return '#00ff9d';
+    case 'competitor': return '#ff4560';
+    case 'investor': return '#a855f7';
+    case 'subsidiary': return '#f0b429';
+    default: return '#ffffff';
+  }
+}
+
+function getNodeColor(sector) {
+  return SECTOR_COLORS[sector] || '#888';
+}
+
+// Force-directed layout
+function applyForces() {
+  if (!simRunning) return;
+
+  const visibleNodes = nodes.filter(n => n.alpha > 0.1);
+
+  // Repulsion
+  for (let i = 0; i < visibleNodes.length; i++) {
+    for (let j = i + 1; j < visibleNodes.length; j++) {
+      const a = visibleNodes[i], b = visibleNodes[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      const force = 2000 / (dist * dist);
+      const fx = (dx/dist) * force, fy = (dy/dist) * force;
+      a.vx -= fx; a.vy -= fy;
+      b.vx += fx; b.vy += fy;
+    }
+  }
+
+  // Attraction (edges)
+  edges.forEach(e => {
+    const a = nodes.find(n => n.id === e.source);
+    const b = nodes.find(n => n.id === e.target);
+    if (!a || !b || a.alpha < 0.1 || b.alpha < 0.1) return;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+    const targetDist = 120;
+    const force = (dist - targetDist) * 0.03;
+    const fx = (dx/dist) * force, fy = (dy/dist) * force;
+    a.vx += fx; a.vy += fy;
+    b.vx -= fx; b.vy -= fy;
+  });
+
+  // Center gravity
+  nodes.forEach(n => {
+    n.vx += (W/2 - n.x) * 0.003;
+    n.vy += (H/2 - n.y) * 0.003;
+  });
+
+  // Apply velocity with damping
+  nodes.forEach(n => {
+    if (isDraggingNode === n) return;
+    n.vx *= 0.85; n.vy *= 0.85;
+    n.x += n.vx; n.y += n.vy;
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(panX, panY);
+  ctx.scale(zoom, zoom);
+
+  // Draw grid dots (subtle background)
+  ctx.fillStyle = 'rgba(255,255,255,0.015)';
+  const gridSize = 40;
+  const startX = Math.floor(-panX/(zoom*gridSize)) * gridSize;
+  const startY = Math.floor(-panY/(zoom*gridSize)) * gridSize;
+  for (let x = startX; x < startX + W/zoom + gridSize; x += gridSize) {
+    for (let y = startY; y < startY + H/zoom + gridSize; y += gridSize) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Determine which nodes/edges to highlight
+  const highlightedNodes = new Set();
+  const highlightedEdges = new Set();
+  if (selectedNode) {
+    highlightedNodes.add(selectedNode.id);
+    adjacency[selectedNode.id].forEach(conn => {
+      highlightedNodes.add(conn.id);
+    });
+    edges.forEach((e, i) => {
+      if (e.source === selectedNode.id || e.target === selectedNode.id) {
+        highlightedEdges.add(i);
+      }
+    });
+  }
+
+  const hasHighlight = selectedNode !== null;
+
+  // Draw edges
+  edges.forEach((e, i) => {
+    const a = nodes.find(n => n.id === e.source);
+    const b = nodes.find(n => n.id === e.target);
+    if (!a || !b) return;
+
+    const isHighlighted = highlightedEdges.has(i);
+    const alpha = hasHighlight ? (isHighlighted ? 1 : 0.04) : 0.25;
+    if (alpha < 0.01) return;
+
+    const color = getEdgeColor(e.type);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = isHighlighted ? 2 : 1;
+
+    // Curved edge
+    const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.1;
+    const my = (a.y + b.y) / 2 - (b.x - a.x) * 0.1;
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.quadraticCurveTo(mx, my, b.x, b.y);
+    ctx.stroke();
+
+    // Arrow
+    if (isHighlighted) {
+      const t = 0.7;
+      const ax = (1-t)*(1-t)*a.x + 2*(1-t)*t*mx + t*t*b.x;
+      const ay = (1-t)*(1-t)*a.y + 2*(1-t)*t*my + t*t*b.y;
+      const angle = Math.atan2(b.y - ay, b.x - ax);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - 8*Math.cos(angle-0.4), ay - 8*Math.sin(angle-0.4));
+      ctx.lineTo(ax - 8*Math.cos(angle+0.4), ay - 8*Math.sin(angle+0.4));
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+  });
+
+  // Draw nodes
+  nodes.forEach(n => {
+    const isSelected = selectedNode && selectedNode.id === n.id;
+    const isConnected = selectedNode && highlightedNodes.has(n.id);
+    const isHovered = hoveredNode && hoveredNode.id === n.id;
+    const dimmed = hasHighlight && !isSelected && !isConnected;
+
+    const color = getNodeColor(n.sector);
+    const r = isSelected ? 14 : (isConnected ? 10 : (isHovered ? 11 : 8));
+    const alpha = dimmed ? 0.12 : 1;
+
+    ctx.globalAlpha = alpha;
+
+    // Glow effect
+    if (isSelected || isHovered) {
+      const gradient = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 3);
+      gradient.addColorStop(0, color + '60');
+      gradient.addColorStop(1, color + '00');
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r * 3, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+    }
+
+    // Ring for selected
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Outer pulse ring
+      const pulseR = r + 12 + Math.sin(Date.now() * 0.004) * 4;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = color + '50';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Node circle
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    // Inner highlight
+    ctx.beginPath();
+    ctx.arc(n.x, n.y - r * 0.2, r * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fill();
+
+    // Label
+    if (isSelected || isConnected || isHovered || zoom > 1.5) {
+      ctx.fillStyle = dimmed ? '#444' : '#e8e8f0';
+      ctx.font = `${isSelected ? 'bold ' : ''}${Math.max(9, 10/zoom)}px Syne, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(n.name.length > 18 ? n.name.substring(0,16)+'…' : n.name, n.x, n.y + r + 3);
+    }
+
+    ctx.globalAlpha = 1;
+  });
+
+  ctx.restore();
+}
+
+function tick() {
+  applyForces();
+  draw();
+  animFrame = requestAnimationFrame(tick);
+}
+
+// ═══════════════════════════════════════════
+// INTERACTION
+// ═══════════════════════════════════════════
+
+function screenToWorld(sx, sy) {
+  return { x: (sx - panX) / zoom, y: (sy - panY) / zoom };
+}
+
+function getNodeAt(sx, sy) {
+  const {x, y} = screenToWorld(sx, sy);
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    const dx = n.x - x, dy = n.y - y;
+    if (Math.sqrt(dx*dx + dy*dy) < 16/zoom) return n;
+  }
+  return null;
+}
+
+canvas.addEventListener('mousedown', e => {
+  const node = getNodeAt(e.clientX, e.clientY);
+  if (node) {
+    isDraggingNode = node;
+    selectNode(node);
+  } else {
+    dragging = true;
+    lastMouse = {x: e.clientX, y: e.clientY};
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (isDraggingNode) {
+    const {x, y} = screenToWorld(e.clientX, e.clientY);
+    isDraggingNode.x = x;
+    isDraggingNode.y = y;
+    isDraggingNode.vx = 0;
+    isDraggingNode.vy = 0;
+    return;
+  }
+  if (dragging) {
+    panX += e.clientX - lastMouse.x;
+    panY += e.clientY - lastMouse.y;
+    lastMouse = {x: e.clientX, y: e.clientY};
+    return;
+  }
+
+  const node = getNodeAt(e.clientX, e.clientY);
+  hoveredNode = node;
+  canvas.style.cursor = node ? 'pointer' : 'grab';
+
+  // Tooltip
+  const tooltip = document.getElementById('tooltip');
+  if (node) {
+    tooltip.style.display = 'block';
+    tooltip.style.left = e.clientX + 'px';
+    tooltip.style.top = e.clientY + 'px';
+    tooltip.innerHTML = `<div class="tt-name">${node.icon} ${node.name}</div><div class="tt-meta">${node.ticker} · ${node.sector}</div>`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+
+canvas.addEventListener('mouseup', () => {
+  isDraggingNode = null;
+  dragging = false;
+  canvas.style.cursor = 'default';
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  const mx = e.clientX, my = e.clientY;
+  zoom *= factor;
+  zoom = Math.max(0.3, Math.min(4, zoom));
+  panX = mx - (mx - panX) * factor;
+  panY = my - (my - panY) * factor;
+}, { passive: false });
+
+// Touch support
+let lastTouchDist = 0;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    const node = getNodeAt(t.clientX, t.clientY);
+    if (node) { selectNode(node); isDraggingNode = node; }
+    else { dragging = true; lastMouse = {x: t.clientX, y: t.clientY}; }
+  } else if (e.touches.length === 2) {
+    lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  }
+}, {passive:true});
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    if (isDraggingNode) {
+      const {x,y} = screenToWorld(t.clientX, t.clientY);
+      isDraggingNode.x = x; isDraggingNode.y = y;
+    } else if (dragging) {
+      panX += t.clientX - lastMouse.x;
+      panY += t.clientY - lastMouse.y;
+      lastMouse = {x: t.clientX, y: t.clientY};
+    }
+  } else if (e.touches.length === 2) {
+    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    zoom *= dist / lastTouchDist;
+    zoom = Math.max(0.3, Math.min(4, zoom));
+    lastTouchDist = dist;
+  }
+}, {passive:false});
+
+canvas.addEventListener('touchend', () => { isDraggingNode = null; dragging = false; });
+
+function selectNode(node) {
+  selectedNode = node;
+  instructions.classList.add('hidden');
+  openPanel(node);
+}
+
+function openPanel(node) {
+  const conns = adjacency[node.id];
+  const suppliers = conns.filter(c => c.type === 'supplier');
+  const customers = conns.filter(c => c.type === 'customer');
+  const competitors = conns.filter(c => c.type === 'competitor');
+  const investors = conns.filter(c => c.type === 'investor');
+  const subsidiaries = conns.filter(c => c.type === 'subsidiary');
+
+  const makeLinks = (list, type) => list.map(c => {
+    const n = nodeMap[c.id];
+    if (!n) return '';
+    const color = getNodeColor(n.sector);
+    return `<span class="connection-pill" onclick="jumpTo('${n.id}')">
+      <span class="dot" style="background:${color}"></span>
+      ${n.name}
+    </span>`;
+  }).join('');
+
+  const makeSection = (title, list, type) => list.length === 0 ? '' : `
+    <div class="panel-section">
+      <div class="panel-section-title">${title} <span class="rel-tag rel-${type}">${list.length}</span></div>
+      ${makeLinks(list, type)}
+    </div>
+  `;
+
+  document.getElementById('panel-content').innerHTML = `
+    <div class="panel-icon">${node.icon}</div>
+    <div class="panel-name">${node.name}</div>
+    <div class="panel-ticker">NSE: ${node.ticker}</div>
+    <div class="panel-sector">${node.sector}</div>
+    <div class="panel-desc">${node.desc}</div>
+    ${makeSection('Supplies To / Is Used By', suppliers, 'supplier')}
+    ${makeSection('Customers / Buyers', customers, 'customer')}
+    ${makeSection('Direct Competitors', competitors, 'competitor')}
+    ${makeSection('Investors / Owners', investors, 'investor')}
+    ${makeSection('Subsidiaries / Group', subsidiaries, 'subsidiary')}
+    ${conns.length === 0 ? '<div class="panel-section"><div class="panel-section-title">No mapped connections yet</div></div>' : ''}
+  `;
+
+  document.getElementById('info-panel').classList.add('open');
+}
+
+function jumpTo(id) {
+  const node = nodes.find(n => n.id === id);
+  if (!node) return;
+  // Pan to node
+  panX = W/2 - node.x * zoom;
+  panY = H/2 - node.y * zoom;
+  selectNode(node);
+}
+
+function closePanel() {
+  document.getElementById('info-panel').classList.remove('open');
+  selectedNode = null;
+}
+
+// Search
+const searchInput = document.getElementById('search-input');
+const searchResults = document.getElementById('search-results');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  if (!q) { searchResults.style.display = 'none'; return; }
+  const matches = NODES.filter(n =>
+    n.name.toLowerCase().includes(q) ||
+    n.ticker.toLowerCase().includes(q) ||
+    n.sector.toLowerCase().includes(q)
+  ).slice(0, 6);
+
+  if (matches.length === 0) { searchResults.style.display = 'none'; return; }
+  searchResults.innerHTML = matches.map(n => `
+    <div class="search-item" onclick="searchSelect('${n.id}')">
+      <span>${n.icon}</span>
+      <div>
+        <div class="search-item-name">${n.name}</div>
+        <div class="search-item-meta">${n.ticker} · ${n.sector}</div>
+      </div>
+    </div>
+  `).join('');
+  searchResults.style.display = 'block';
+});
+
+function searchSelect(id) {
+  searchResults.style.display = 'none';
+  searchInput.value = '';
+  jumpTo(id);
+}
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('search-bar').contains(e.target)) {
+    searchResults.style.display = 'none';
+  }
+});
+
+// Filter
+function filterSector(sector, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = sector;
+  closePanel();
+
+  nodes.forEach(n => {
+    const show = sector === 'ALL' || n.sector === sector;
+    n.alpha = show ? 1 : 0;
+    n.vx = 0; n.vy = 0;
+  });
+}
+
+// Zoom controls
+function zoomIn() { zoom = Math.min(4, zoom * 1.3); }
+function zoomOut() { zoom = Math.max(0.3, zoom / 1.3); }
+function resetView() {
+  zoom = 1; panX = 0; panY = 0;
+  closePanel();
+  nodes.forEach(n => n.alpha = 1);
+  document.querySelectorAll('.filter-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('resize', resize);
+resize();
+initPositions();
+
+// Update stats
+document.getElementById('s-nodes').textContent = NODES.length;
+document.getElementById('s-edges').textContent = EDGES.length;
+document.getElementById('s-sectors').textContent = Object.keys(SECTOR_COLORS).filter(s => NODES.some(n => n.sector === s)).length;
+
+// Loading animation
+let progress = 0;
+const loadInterval = setInterval(() => {
+  progress += Math.random() * 15;
+  document.getElementById('load-fill').style.width = Math.min(progress, 100) + '%';
+  if (progress >= 100) {
+    clearInterval(loadInterval);
+    setTimeout(() => {
+      const loading = document.getElementById('loading');
+      loading.style.opacity = '0';
+      setTimeout(() => loading.style.display = 'none', 500);
+      tick();
+    }, 400);
+  }
+}, 80);
+</script>
+</body>
+</html>
